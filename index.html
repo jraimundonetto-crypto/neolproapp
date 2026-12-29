@@ -13455,9 +13455,10 @@
                é a página de entrar da profissional — o endereço
                interno do aplicativo nunca pode virar "nome". O
                formato antigo com traço também passa por aqui. */
-            if (segments.length === 1) return clean(segments[0]);
+            if (segments.length === 1 && segments[0] !== 'neolproapp') return clean(segments[0]);
             if (segments.length > 1 &&
-                segments[segments.length - 2] === 'neol-pro-login') {
+                (segments[segments.length - 2] === 'neol-pro-login' ||
+                 segments[segments.length - 2] === 'neolproapp')) {
               return clean(segments[segments.length - 1]);
             }
           } catch (e) { /* sem endereço legível, segue para o login */ }
