@@ -7308,12 +7308,12 @@
           ]);
         }
         function pushIsOfficial() {
-          return window.location.hostname === 'neolpro.netlify.app';
+          return window.location.hostname === 'neolpro.netlify.app' || window.location.hostname === 'jraimundonetto-crypto.github.io';
         }
         function pushIsStandalone() {
           return !!(window.matchMedia &&
-            window.matchMedia('(display-mode: standalone)').matches) ||
-            window.navigator.standalone === true;
+            (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches)) ||
+            window.navigator.standalone === true || (document.referrer && document.referrer.indexOf('android-app://') === 0);
         }
         function pushIsIOS() {
           return /iphone|ipad|ipod/i.test(navigator.userAgent || '');
@@ -7360,8 +7360,8 @@
            para ativar. 'granted' precisa conferir a assinatura. */
         function pushPreliminaryState() {
           if (!pushIsOfficial()) return 'previa';
-          if (!pushIsStandalone() && pushIsIOS()) return 'instalar-iphone';
-          if (!pushIsStandalone() && pushIsAndroid()) return 'instalar-android';
+          if (!pushIsStandalone() && pushIsIOS() && !pushSupported()) return 'instalar-iphone';
+          if (!pushIsStandalone() && pushIsAndroid() && !pushSupported()) return 'instalar-android';
           if (!pushSupported()) return 'sem-suporte';
           if (Notification.permission === 'denied') return 'negada';
           if (Notification.permission === 'granted') return 'conferir-assinatura';
@@ -7553,7 +7553,7 @@
           return out;
         }
         function registerPushWorker() {
-          return navigator.serviceWorker.register('/sw.js', { scope: '/' });
+          return navigator.serviceWorker.register('./sw.js', { scope: './' });
         }
         function ensurePushSubscription() {
           return registerPushWorker().then(function (reg) {
@@ -14449,8 +14449,8 @@
         var installPrompt = null;
         var installBtn = document.getElementById('btn-install');
         var isStandalone = window.matchMedia &&
-          window.matchMedia('(display-mode: standalone)').matches ||
-          window.navigator.standalone === true;
+          (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: minimal-ui)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches) ||
+          window.navigator.standalone === true || (document.referrer && document.referrer.indexOf('android-app://') === 0);
         window.addEventListener('beforeinstallprompt', function (e) {
           e.preventDefault();
           installPrompt = e;
