@@ -2117,12 +2117,12 @@
       /* Cancelar: largura toda, escuro com vermelho — diferente dos
          botões de liberar, para nunca tocar achando que é liberar. */
       .btn-release.is-cancel {
-        grid-column: 1 / -1; min-height: 54px;
+        grid-column: span 2; min-height: 54px;
         background: linear-gradient(135deg, #3d0a24, var(--wine-black));
         border: 1.5px solid rgba(200,30,58,.65); color: #ffd9e2;
         box-shadow: 0 16px 32px -16px rgba(61,10,36,.85);
       }
-      .btn-release.is-cancel small { color: rgba(255,217,226,.75); }
+      .btn-release.is-cancel small { color: rgba(255,217,226,.75); }       /* Excluir cadastro: ao lado do cancelar, vermelho cheio —          apaga de vez, então é o botão mais chamativo do card. */       .btn-release.is-delete {         min-height: 54px; font-size: 11.5px; letter-spacing: .04em;         background: linear-gradient(135deg, #a1122f, #c81e3a);         border: 1.5px solid rgba(255,217,226,.55); color: #fff;         box-shadow: 0 16px 32px -16px rgba(161,18,47,.85);       }       .btn-release.is-delete small { color: rgba(255,255,255,.82); white-space: normal; }       .btn-release.is-delete.is-alone { grid-column: 1 / -1; }
       .btn-release.is-cancel.confirming {
         background: linear-gradient(135deg, #a1122f, #c81e3a);
         color: #fff; border-color: var(--gold);
@@ -8032,7 +8032,7 @@
         function ownerReleaseLabel(kind) {
           if (kind === 'vitalicio') return 'Vitalício<small>sem vencimento</small>';
           if (kind === 'anual') return 'Liberar anual<small>+365 dias</small>';
-          if (kind === 'cancelar') return 'Cancelar assinatura<small>travar o acesso agora</small>';
+          if (kind === 'cancelar') return 'Cancelar assinatura<small>travar o acesso agora</small>'; if (kind === 'excluir') return 'Excluir cadastro<small>apagar de vez</small>';
           return 'Liberar mensal<small>+30 dias</small>';
         }
         function renderOwnerPanel() {
@@ -8222,7 +8222,7 @@
                 '<button type="button" class="btn-release is-vitalicio" data-release="vitalicio" data-id="' + esc(row.id) + '">' + ownerReleaseLabel('vitalicio') + '</button>' +
                 (info.state.kind === 'expired'
                   ? ''
-                  : '<button type="button" class="btn-release is-cancel" data-release="cancelar" data-id="' + esc(row.id) + '">' + ownerReleaseLabel('cancelar') + '</button>') +
+                  : '<button type="button" class="btn-release is-cancel" data-release="cancelar" data-id="' + esc(row.id) + '">' + ownerReleaseLabel('cancelar') + '</button>') + '<button type="button" class="btn-release is-delete' + (info.state.kind === 'expired' ? ' is-alone' : '') + '" data-release="excluir" data-id="' + esc(row.id) + '">' + ownerReleaseLabel('excluir') + '</button>' +
               '</div></article>';
           }).join('') + '</div>' +
           (ownerRows.length <= 1
@@ -8315,7 +8315,7 @@
           /* Liberar e cancelar valem para TODAS as profissionais da
              lista, independente do e-mail de cada uma: a gravação é
              pelo cadastro dela (id), nunca pelo e-mail. */
-          var payloads;
+          /* Excluir cadastro (só o dono, confirmado digitando EXCLUIR): apaga a linha de nail_designers de verdade e confere o retorno — se o banco não apagar nada (sem permissão), avisa e mantém o card. */ if (kind === 'excluir') { ownerReleaseBusy = true; document.querySelectorAll('#owner-content .btn-release').forEach(function (b) { b.disabled = true; }); if (btn) btn.innerHTML = 'Apagando…'; sb.from('nail_designers').delete().eq('id', row.id).select('id').then(function (res) { if (res.error) throw res.error; if (!res.data || !res.data.length) throw new Error('sem-permissao-dono'); ownerRows = ownerRows.filter(function (r) { return String(r.id) !== String(row.id); }); if (ownerPayments) delete ownerPayments[row.id]; ownerReleaseBusy = false; renderOwnerPanel(); toast('🗑️ Cadastro de ' + (row.nome || 'profissional') + ' excluído de vez.'); loadOwnerPanel(); }).catch(function (err) { ownerReleaseBusy = false; renderOwnerPanel(); if (err && err.message === 'sem-permissao-dono') { toast('O banco não apagou o cadastro: falta permissão de exclusão para o dono.', 'err'); } else { toast('Não consegui excluir agora' + (err && err.message ? ' (' + err.message + ')' : '') + '. O cadastro continua aí.', 'err'); } }); return; } var payloads;
           if (kind === 'cancelar') {
             /* Trava na hora: tira o vitalício, encerra o teste e
                coloca o vencimento para agora. Tenta gravar
@@ -8464,7 +8464,11 @@
           if (!row) return;
           /* Dois toques para não liberar sem querer: o primeiro
              pergunta, o segundo confirma. */
-          if (btn.dataset.confirm !== '1') {
+          /* Excluir cadastro pede digitar EXCLUIR: sem isso, nada é apagado. */ if (btn.dataset.release === 'excluir') { var digitado = window.prompt('⚠️ EXCLUIR CADASTRO DE VEZ
+
+Isto apaga o cadastro de ' + (row.nome || 'esta profissional') + ' do banco de dados, sem volta.
+
+Digite EXCLUIR para confirmar:'); if (!digitado || digitado.trim() !== 'EXCLUIR') { toast('Exclusão cancelada — nada foi apagado.'); return; } releasePlan(row, 'excluir', btn); return; } if (btn.dataset.confirm !== '1') {
             document.querySelectorAll('#owner-content .btn-release.confirming')
               .forEach(function (other) {
                 other.classList.remove('confirming');
