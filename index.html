@@ -8464,11 +8464,11 @@
           if (!row) return;
           /* Dois toques para não liberar sem querer: o primeiro
              pergunta, o segundo confirma. */
-          /* Excluir cadastro pede digitar EXCLUIR: sem isso, nada é apagado. */ if (btn.dataset.release === 'excluir') { var digitado = window.prompt('⚠️ EXCLUIR CADASTRO DE VEZ
+          /* Excluir cadastro pede digitar EXCLUIR: sem isso, nada é apagado. */ if (btn.dataset.release === 'excluir') { var digitado = window.prompt('⚠️ EXCLUIR CADASTRO DE VEZ — ' +
 
-Isto apaga o cadastro de ' + (row.nome || 'esta profissional') + ' do banco de dados, sem volta.
+'Isto apaga o cadastro de ' + (row.nome || 'esta profissional') + ' do banco de dados, sem volta. ' +
 
-Digite EXCLUIR para confirmar:'); if (!digitado || digitado.trim() !== 'EXCLUIR') { toast('Exclusão cancelada — nada foi apagado.'); return; } releasePlan(row, 'excluir', btn); return; } if (btn.dataset.confirm !== '1') {
+'Digite EXCLUIR para confirmar:'); if (!digitado || digitado.trim() !== 'EXCLUIR') { toast('Exclusão cancelada — nada foi apagado.'); return; } releasePlan(row, 'excluir', btn); return; } if (btn.dataset.confirm !== '1') {
             document.querySelectorAll('#owner-content .btn-release.confirming')
               .forEach(function (other) {
                 other.classList.remove('confirming');
