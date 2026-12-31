@@ -6,7 +6,7 @@
    guardada no aparelho: se o servidor/rede falhar na abertura, o
    app abre pela cópia e ela entra e vê os planos. Com internet,
    sempre busca a versão nova primeiro (nada fica preso no antigo). */
-var CACHE = 'neol-pro-shell-v1';
+var CACHE = 'neol-pro-shell-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {
@@ -38,7 +38,7 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   var ehTela = req.mode === 'navigate' ||
-    url.pathname === '/' || url.pathname === './index.html';
+    url.pathname === new URL(self.registration.scope).pathname || url.pathname === new URL(self.registration.scope).pathname + 'index.html';
   if (!ehTela) return;
   event.respondWith(
     fetch(req)
@@ -74,14 +74,14 @@ self.addEventListener('push', function (event) {
     badge: dados.badge || './icon-192.png',
     lang: 'pt-BR',
     vibrate: [120, 60, 120],
-    data: { url: dados.url || '/' }
+    data: { url: dados.url || self.registration.scope }
   };
   event.waitUntil(self.registration.showNotification(titulo, opcoes));
 });
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var destino = (event.notification.data && event.notification.data.url) || '/';
+  var destino = (event.notification.data && event.notification.data.url) || self.registration.scope; if (destino === '/') destino = self.registration.scope;
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
