@@ -287,3 +287,31 @@
     } catch (e) {}
   }, 4000);
 })();
+
+/* Foto da barbearia, subtítulo e pagamento em linha fina larga. */
+(function () {
+  var BARB = 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=80';
+  function fix() {
+    var barb = document.body.dataset.segmento === 'barbearia';
+    document.querySelectorAll('.hero-neol img').forEach(function (img) {
+      if (!img.dataset.segOrigSrc) img.dataset.segOrigSrc = img.src;
+      var novo = barb ? BARB : img.dataset.segOrigSrc;
+      if (img.src !== novo) img.src = novo;
+    });
+    document.querySelectorAll('.hero-neol *').forEach(function (el) {
+      if (el.children.length) return;
+      var t = el.textContent || '';
+      if (/NAIL DESIGNERS|BARBEIROS/.test(t)) {
+        if (!el.dataset.segOrig) el.dataset.segOrig = t;
+        var n = barb ? 'AGENDA PARA BARBEIROS' : el.dataset.segOrig;
+        if (t !== n) el.textContent = n;
+      }
+    });
+    document.querySelectorAll('.pay-chips').forEach(function (el) {
+      if (el.parentElement) el.parentElement.style.gridColumn = '1 / -1';
+    });
+  }
+  new MutationObserver(function () { setTimeout(fix, 60); })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
+  fix();
+})();
