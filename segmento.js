@@ -398,3 +398,6 @@
     .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
   fix();
 })();
+
+/* Topo e modo ativo acompanham a barbearia. */
+(function(){function pintar(){try{var barb=document.body&&document.body.getAttribute('data-segmento')==='barbearia';if(!barb)return;var hs=document.querySelectorAll('h2');for(var i=0;i<hs.length;i++){if((hs[i].textContent||'').indexOf('Olá')<0)continue;var el=hs[i];for(var k=0;k<6&&el;k++){el=el.parentElement;if(el&&(el.textContent||'').indexOf('SAIR')>=0&&(el.textContent||'').indexOf('PLANO')>=0){el.style.setProperty('background','linear-gradient(135deg,#141417,#2e2e34 55%,#4a3a12)','important');break;}}}var bar=document.getElementById('mode-bar');if(bar){bar.style.setProperty('background','#f6efdc','important');}document.querySelectorAll('[data-mode="barbearia"]').forEach(function(b){b.setAttribute('aria-pressed','true');});document.querySelectorAll('[data-mode="nail"]').forEach(function(b){b.setAttribute('aria-pressed','false');});}catch(e){}}setInterval(pintar,700);pintar();})();
