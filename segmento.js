@@ -1,0 +1,289 @@
+/* Neol Pro — segmentos Beleza / Barbearia (protótipo aprovado).
+   Aditivo: não altera agenda, notificações nem push existentes.
+   Contas antigas sem segmento ficam em Beleza (visual atual). */
+(function () {
+  'use strict';
+  var PEND = 'neol_segmento_pendente';
+  var PREV = 'neol_modo_preview';
+  var escolhido = null;
+  var preview = null;
+  var meuSegmento = null;
+  var suppress = false;
+  var clientPromise = null;
+  var lastUserId = '__init__';
+  var syncTries = 0;
+  try { preview = sessionStorage.getItem(PREV); } catch (e) {}
+  function valid(s) { return s === 'beleza' || s === 'barbearia'; }
+  if (!valid(preview)) preview = null;
+
+  var css = [
+    '.seg-box{margin:0 0 16px}',
+    '.seg-label{font-weight:700;font-size:13px;margin-bottom:8px}',
+    '.seg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.seg-opt{border:1.5px solid var(--line,#e7d6de);background:#fff;border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;font:inherit;color:inherit}',
+    '.seg-opt .seg-ico{font-size:26px;display:block;margin-bottom:6px;line-height:1}',
+    '.seg-opt strong{display:block;font-size:15px;margin-bottom:4px}',
+    '.seg-opt .seg-desc{display:block;font-size:11.5px;line-height:1.35;opacity:.75}',
+    '.seg-opt.sel{border-color:var(--wine,#7b1e4f);box-shadow:0 0 0 2px rgba(123,30,79,.18);background:#fdf3f7}',
+    '.seg-erro{display:none;color:#b00020;font-size:13px;margin-top:8px;font-weight:600}',
+    'body[data-segmento="barbearia"]{--wine:#2e2e34;--wine-2:#8a6d1f;--deep:#1b1b1f;--black:#121215;--accent:#c9a227;--accent-2:#e3c565;--gold:#c9a227;--rose:#45454d;--bg:#f3f0e9;--card:#fffdf6;--ink:#232327;--muted:#6f6a5e;--line:#ddd3ba}',
+    'body[data-segmento="barbearia"] .hero-neol img{filter:grayscale(.45) contrast(1.08) brightness(.92)}',
+    'body[data-segmento="barbearia"] .seg-opt.sel{border-color:#c9a227;box-shadow:0 0 0 2px rgba(201,162,39,.35);background:#2b2b30;color:#f5eeda}',
+    '.pay-chips{display:flex !important;flex-wrap:nowrap !important;gap:8px !important}',
+    '.pay-chip{flex:1 1 0 !important;text-align:center;padding:7px 2px !important;font-size:12.5px !important;white-space:nowrap;border-radius:999px !important}',
+    '#mode-bar .mode-btn{flex:1 1 0;padding-left:2px;padding-right:2px;font-size:11.5px;line-height:1.2}'
+  ].join('\n');
+  var style = document.createElement('style');
+  style.id = 'neol-segmento-css';
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  function ajustarTextos(seg) {
+    var barb = seg === 'barbearia';
+    var mapa = [
+      ['proc-nome', 'placeholder', 'Ex.: Corte degradê'],
+      ['pf-especialidade', 'placeholder', 'Ex.: Corte, barba e degradê'],
+      ['ap-proc-hint', 'text', 'Você pode combinar: ex. corte + barba.']
+    ];
+    mapa.forEach(function (m) {
+      var el = document.getElementById(m[0]);
+      if (!el) return;
+      var atual = m[1] === 'placeholder' ? el.getAttribute('placeholder') : el.textContent;
+      if (el.dataset.segOrig === undefined) el.dataset.segOrig = atual || '';
+      var novo = barb ? m[2] : el.dataset.segOrig;
+      if (atual !== novo) {
+        if (m[1] === 'placeholder') el.setAttribute('placeholder', novo);
+        else el.textContent = novo;
+      }
+    });
+  }
+  function aplicar(seg) {
+    if (!valid(seg)) seg = 'beleza';
+    if (document.body.dataset.segmento !== seg) document.body.dataset.segmento = seg;
+    ajustarTextos(seg);
+  }
+  function aplicarAtual() { aplicar(preview || escolhido || meuSegmento || 'beleza'); }
+
+  function injectSignup() {
+    var form = document.getElementById('form-signup');
+    if (!form || document.getElementById('seg-box')) return;
+    var box = document.createElement('div');
+    box.className = 'seg-box';
+    box.id = 'seg-box';
+    box.innerHTML =
+      '<div class="seg-label">Você trabalha com o quê? *</div>' +
+      '<div class="seg-grid" role="radiogroup" aria-label="Segmento">' +
+      '<button type="button" class="seg-opt" data-seg="beleza" role="radio" aria-checked="false">' +
+      '<span class="seg-ico">✿</span><strong>Beleza</strong>' +
+      '<span class="seg-desc">Cílios, pedicure, manicure e nail designer</span></button>' +
+      '<button type="button" class="seg-opt" data-seg="barbearia" role="radio" aria-checked="false">' +
+      '<span class="seg-ico">✂</span><strong>Barbearia</strong>' +
+      '<span class="seg-desc">Barbeiro</span></button>' +
+      '</div><div class="seg-erro" id="seg-erro">Escolha Beleza ou Barbearia para criar a conta.</div>';
+    var primeiro = form.querySelector('.field') || form.firstElementChild;
+    if (primeiro) form.insertBefore(box, primeiro); else form.appendChild(box);
+    box.querySelectorAll('.seg-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        escolhido = btn.dataset.seg;
+        box.querySelectorAll('.seg-opt').forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('sel', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        var erro = document.getElementById('seg-erro');
+        if (erro) erro.style.display = 'none';
+        aplicar(escolhido);
+      });
+    });
+  }
+
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form || form.id !== 'form-signup') return;
+    if (!valid(escolhido)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var erro = document.getElementById('seg-erro');
+      if (erro) erro.style.display = 'block';
+      var box = document.getElementById('seg-box');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    var emailEl = form.querySelector('input[type="email"]');
+    var pend = { seg: escolhido, email: emailEl ? emailEl.value.trim().toLowerCase() : '', ts: Date.now() };
+    try { localStorage.setItem(PEND, JSON.stringify(pend)); } catch (e) {}
+  }, true);
+
+  function setPreview(seg) {
+    preview = valid(seg) ? seg : null;
+    try {
+      if (preview) sessionStorage.setItem(PREV, preview);
+      else sessionStorage.removeItem(PREV);
+    } catch (e) {}
+    aplicarAtual();
+  }
+  function clearBarberActive() {
+    document.querySelectorAll('[data-mode="barbearia"]').forEach(function (b) { b.classList.remove('active'); });
+  }
+  function bindMode(btn, modo) {
+    if (!btn || btn.dataset.segBound) return;
+    btn.dataset.segBound = '1';
+    btn.addEventListener('click', function () {
+      if (suppress) return;
+      clearBarberActive();
+      if (modo === 'dono') setPreview(null);
+      else if (modo === 'nail') setPreview('beleza');
+      else if (modo === 'cliente') setPreview(preview || meuSegmento || 'beleza');
+    });
+  }
+  function goBarbearia(nailBtn) {
+    setPreview('barbearia');
+    if (nailBtn) { suppress = true; nailBtn.click(); suppress = false; }
+    setTimeout(function () {
+      if (nailBtn) nailBtn.classList.remove('active');
+      document.querySelectorAll('[data-mode="barbearia"]').forEach(function (b) { b.classList.add('active'); });
+    }, 0);
+  }
+  function injectModes() {
+    var bar = document.getElementById('mode-bar');
+    if (bar) {
+      var dono = bar.querySelector('[data-mode="dono"]');
+      var nail = bar.querySelector('[data-mode="nail"]');
+      var cliente = bar.querySelector('[data-mode="cliente"]');
+      if (dono && dono.textContent !== 'Modo Dono') dono.textContent = 'Modo Dono';
+      if (nail && nail.textContent !== 'Modo Beleza') nail.textContent = 'Modo Beleza';
+      if (cliente && cliente.textContent !== 'Página do Cliente') cliente.textContent = 'Página do Cliente';
+      bindMode(dono, 'dono'); bindMode(nail, 'nail'); bindMode(cliente, 'cliente');
+      if (nail && !bar.querySelector('[data-mode="barbearia"]')) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = nail.className;
+        b.dataset.mode = 'barbearia';
+        b.textContent = 'Modo Barbearia';
+        b.addEventListener('click', function () { goBarbearia(nail); });
+        nail.parentNode.insertBefore(b, nail.nextSibling);
+      }
+    }
+    var entries = document.querySelectorAll('.owner-entry[data-mode]');
+    if (entries.length) {
+      var eDono = null, eNail = null, eCliente = null;
+      entries.forEach(function (c) {
+        if (c.dataset.mode === 'dono') eDono = c;
+        if (c.dataset.mode === 'nail') eNail = c;
+        if (c.dataset.mode === 'cliente') eCliente = c;
+      });
+      function rename(card, nome, desc) {
+        if (!card) return;
+        var n = card.querySelector('.entry-name');
+        if (n && n.textContent !== nome) n.textContent = nome;
+        var d = card.querySelector('.entry-desc');
+        if (d && desc && d.textContent !== desc) d.textContent = desc;
+      }
+      rename(eDono, 'Modo Dono');
+      rename(eNail, 'Modo Beleza', 'Agenda de beleza, vinho');
+      rename(eCliente, 'Página do Cliente', 'Como o cliente vê e agenda');
+      bindMode(eDono, 'dono'); bindMode(eNail, 'nail'); bindMode(eCliente, 'cliente');
+      if (eNail && !document.querySelector('.owner-entry[data-mode="barbearia"]')) {
+        var clone = eNail.cloneNode(true);
+        clone.dataset.mode = 'barbearia';
+        delete clone.dataset.segBound;
+        clone.classList.remove('active');
+        var ico = clone.querySelector('.entry-icon');
+        if (ico) ico.textContent = '✂';
+        rename(clone, 'Modo Barbearia', 'Agenda do barbeiro, grafite e dourado');
+        clone.addEventListener('click', function () { goBarbearia(eNail); });
+        eNail.parentNode.insertBefore(clone, eNail.nextSibling);
+        var pai = eNail.parentNode;
+        pai.style.display = 'grid';
+        pai.style.gridTemplateColumns = '1fr 1fr';
+        pai.style.gap = '10px';
+      }
+    }
+  }
+
+  function scan() { injectSignup(); injectModes(); aplicarAtual(); }
+  var scanTimer = null;
+  new MutationObserver(function () {
+    if (scanTimer) return;
+    scanTimer = setTimeout(function () { scanTimer = null; scan(); }, 120);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  function getClient() {
+    if (clientPromise) return clientPromise;
+    clientPromise = (async function () {
+      try {
+        if (!window.supabase) return null;
+        var script = document.querySelector('script[src*="segmento.js"]');
+        var base = script ? script.src.replace(/segmento\.js.*$/, '') : location.href;
+        var html = await (await fetch(base + 'index.html', { cache: 'no-store' })).text();
+        var url = (html.match(/SUPABASE_URL\s*=\s*'([^']+)'/) || [])[1];
+        var key = (html.match(/SUPABASE_KEY\s*=\s*'([^']+)'/) || [])[1];
+        if (!url || !key) return null;
+        return window.supabase.createClient(url, key, {
+          auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+      } catch (e) { return null; }
+    })();
+    return clientPromise;
+  }
+
+  async function sync() {
+    var sb = await getClient();
+    if (!sb) { aplicarAtual(); return; }
+    try {
+      var slug = new URLSearchParams(location.search).get('slug');
+      if (slug && !preview) {
+        var pub = await sb.from('nail_designers').select('segmento').eq('slug', slug).maybeSingle();
+        if (pub.data) meuSegmento = valid(pub.data.segmento) ? pub.data.segmento : 'beleza';
+        aplicarAtual();
+        return;
+      }
+      var sess = await sb.auth.getSession();
+      var user = sess.data && sess.data.session ? sess.data.session.user : null;
+      lastUserId = user ? user.id : null;
+      if (!user) { aplicarAtual(); return; }
+      var res = await sb.from('nail_designers')
+        .select('segmento,especialidade,formas_pagamento')
+        .eq('user_id', user.id).maybeSingle();
+      if (!res.data) {
+        if (syncTries++ < 15) setTimeout(sync, 2000);
+        aplicarAtual();
+        return;
+      }
+      var row = res.data;
+      meuSegmento = valid(row.segmento) ? row.segmento : 'beleza';
+      var pend = null;
+      try { pend = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch (e) {}
+      if (pend && valid(pend.seg) && pend.email === (user.email || '').toLowerCase()) {
+        var criado = Date.parse(user.created_at || '');
+        if (criado && pend.ts && criado < pend.ts - 86400000) {
+          try { localStorage.removeItem(PEND); } catch (e) {}
+        } else {
+          var payload = { segmento: pend.seg, formas_pagamento: ['pix', 'dinheiro', 'cartao'] };
+          if (pend.seg === 'barbearia' && (!row.especialidade || /nail/i.test(row.especialidade))) {
+            payload.especialidade = 'Barbeiro';
+          }
+          var up = await sb.from('nail_designers').update(payload).eq('user_id', user.id);
+          if (!up.error) {
+            meuSegmento = pend.seg;
+            try { localStorage.removeItem(PEND); } catch (e) {}
+            try { await sb.auth.updateUser({ data: { segmento: pend.seg } }); } catch (e) {}
+          }
+        }
+      }
+      aplicarAtual();
+    } catch (e) { aplicarAtual(); }
+  }
+
+  scan();
+  sync();
+  setInterval(async function () {
+    var sb = await getClient();
+    if (!sb) return;
+    try {
+      var sess = await sb.auth.getSession();
+      var id = sess.data && sess.data.session ? sess.data.session.user.id : null;
+      if (id !== lastUserId) sync();
+    } catch (e) {}
+  }, 4000);
+})();
