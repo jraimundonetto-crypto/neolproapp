@@ -354,13 +354,13 @@
   function fix() {
     document.querySelectorAll('.owner-entry button[data-mode]').forEach(function (b) {
       var nome = { dono: 'Modo Dono', nail: 'Modo Beleza', cliente: 'Página do Cliente', barbearia: 'Modo Barbearia' }[b.dataset.mode];
-      if (nome && b.textContent !== nome) b.textContent = nome;
+      var en = b.querySelector('.entry-name'); if (nome && en && en.textContent !== nome) en.textContent = nome; else if (nome && !en && b.textContent !== nome) b.textContent = nome;
     });
     var nail = document.querySelector('.owner-entry button[data-mode="nail"]');
     if (nail && !document.querySelector('.owner-entry button[data-mode="barbearia"]')) {
       var clone = nail.cloneNode(true);
       clone.dataset.mode = 'barbearia';
-      clone.textContent = 'Modo Barbearia';
+      var cen = clone.querySelector('.entry-name'); if (cen) cen.textContent = 'Modo Barbearia'; var ced = clone.querySelector('.entry-desc'); if (ced) ced.textContent = 'Agenda do barbeiro, grafite e dourado'; var cei = clone.querySelector('.entry-icon'); if (cei) cei.textContent = '✂';
       clone.classList.remove('active');
       clone.addEventListener('click', function () { setPrev('barbearia'); nail.click(); setPrev('barbearia'); });
       nail.parentNode.insertBefore(clone, nail.nextSibling);
