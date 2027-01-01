@@ -410,3 +410,6 @@
 
 /* Topo externo grafite. */
 (function(){function fix(){try{if(!document.body||document.body.getAttribute('data-segmento')!=='barbearia')return;var hs=document.querySelectorAll('h2');for(var i=0;i<hs.length;i++){if((hs[i].textContent||'').indexOf('Olá')<0)continue;var el=hs[i],cand=null;for(var k=0;k<10&&el;k++){el=el.parentElement;if(!el||el===document.body)break;var t=el.textContent||'';if(t.indexOf('SAIR')>=0&&t.indexOf('PLANO')>=0&&t.indexOf('Painel do dono')<0)cand=el;}if(cand){cand.classList.add('neol-topo-barb');cand.style.setProperty('background','linear-gradient(135deg,#141417,#2e2e34 55%,#4a3a12)','important');}}}catch(e){}}setInterval(fix,250);fix();})();
+
+/* Véu grafite sobre as fotos da barbearia. */
+(function(){var st=document.createElement('style');st.textContent='body[data-segmento="barbearia"] .cover-veil,body[data-segmento="barbearia"] .veil,body[data-segmento="barbearia"] .visual .veil,body[data-segmento="barbearia"] .welcome .veil,body[data-segmento="barbearia"] .client-hero .veil{background:linear-gradient(105deg,rgba(18,18,21,.96) 0%,rgba(46,46,52,.88) 45%,rgba(74,58,18,.45) 100%)!important}body[data-segmento="barbearia"] .mode-bar,body[data-segmento="barbearia"] .mode-bar-inner{background:#f6efdc!important}';document.head.appendChild(st);})();
