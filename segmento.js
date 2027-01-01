@@ -379,3 +379,22 @@
     .observe(document.body, { childList: true, subtree: true });
   fix();
 })();
+
+/* Rodapé acompanha o segmento. */
+(function () {
+  function fix() {
+    var barb = document.body.dataset.segmento === 'barbearia';
+    document.querySelectorAll('body *').forEach(function (el) {
+      if (el.children.length) return;
+      var t = (el.textContent || '').trim();
+      if (/AGENDA PARA (NAIL DESIGNERS|BARBEIROS)/.test(t)) {
+        if (!el.dataset.segOrig) el.dataset.segOrig = el.textContent;
+        var n = barb ? '• AGENDA PARA BARBEIROS' : el.dataset.segOrig;
+        if (el.textContent !== n) el.textContent = n;
+      }
+    });
+  }
+  new MutationObserver(function () { setTimeout(fix, 80); })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
+  fix();
+})();
