@@ -315,3 +315,27 @@
     .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
   fix();
 })();
+
+/* Correção: foto .art/.app-cover e tag do topo. */
+(function () {
+  var BARB = 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=80';
+  function fix() {
+    var barb = document.body.dataset.segmento === 'barbearia';
+    document.querySelectorAll('img.art, img.app-cover').forEach(function (img) {
+      if (!img.dataset.segOrigSrc) img.dataset.segOrigSrc = img.src;
+      var novo = barb ? BARB : img.dataset.segOrigSrc;
+      if (img.src !== novo) img.src = novo;
+    });
+    document.querySelectorAll('.tag').forEach(function (el) {
+      var t = el.textContent || '';
+      if (/Nail Designers|Barbeiros/.test(t)) {
+        if (!el.dataset.segOrig) el.dataset.segOrig = t;
+        var n = barb ? '• Agenda para Barbeiros' : el.dataset.segOrig;
+        if (t !== n) el.textContent = n;
+      }
+    });
+  }
+  new MutationObserver(function () { setTimeout(fix, 60); })
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
+  fix();
+})();
