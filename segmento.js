@@ -62,7 +62,7 @@
     if (document.body.dataset.segmento !== seg) document.body.dataset.segmento = seg;
     ajustarTextos(seg);
   }
-  function aplicarAtual() { aplicar(preview || escolhido || meuSegmento || 'beleza'); }
+  function aplicarAtual() { try { var p = sessionStorage.getItem(PREV); if (valid(p)) preview = p; } catch (e) {} aplicar(preview || escolhido || meuSegmento || 'beleza'); }
 
   function injectSignup() {
     var form = document.getElementById('form-signup');
