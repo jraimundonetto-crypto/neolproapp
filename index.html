@@ -12092,7 +12092,7 @@
           var ano = resumo(
             function (a) { return apptDate(a).slice(0, 4) === anoPrefix; },
             function (a) { return pagamentoDate(a).slice(0, 4) === anoPrefix; });
-          function qtdTexto(r) {
+          /* Mês passado: na virada do ano, Este mês e Este ano zeram juntos e dezembro sumia de todos os períodos. Mesma conta, só o período anterior. */ var mesPassadoData = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 2, 1); var mesPassadoPrefix = mesPassadoData.getFullYear() + '-' + String(mesPassadoData.getMonth() + 1).padStart(2, '0'); var mesPassado = resumo(function (a) { return apptDate(a).slice(0, 7) === mesPassadoPrefix; }, function (a) { return pagamentoDate(a).slice(0, 7) === mesPassadoPrefix; }); function qtdTexto(r) {
             if (!r.atendimentos) return 'nenhum atendimento';
             return r.atendimentos +
               (r.atendimentos === 1 ? ' atendimento' : ' atendimentos') +
@@ -12123,8 +12123,8 @@
              atualiza na hora. A conta é em centavos e a última
              parte fecha a soma, para as três partes somarem
              exatamente o total, sem sobrar nem faltar centavo. */
-          var regraTotais = { hoje: dia.total, mes: mes.total, ano: ano.total };
-          var regraRotulos = { hoje: 'hoje', mes: 'este mês', ano: 'este ano' };
+          var regraTotais = { hoje: dia.total, mes: mes.total, mesPassado: mesPassado.total, ano: ano.total };
+          var regraRotulos = { hoje: 'hoje', mes: 'este mês', mesPassado: 'mês passado', ano: 'este ano' };
           if (!Object.prototype.hasOwnProperty.call(regraTotais, regraPeriodo)) {
             regraPeriodo = 'mes';
           }
@@ -12167,10 +12167,10 @@
               '<h4>Regra dos <em>três</em></h4>' +
               '<p class="rt-sub">Como separar o que entrou, sem cadastrar nada.</p>' +
               '<div class="rt-period" role="group" ' +
-                'aria-label="Dividir o total de hoje, deste mês ou deste ano">' +
+                'aria-label="Dividir o total de hoje, deste mês, do mês passado ou deste ano">' +
                 regraBotao('hoje', 'Hoje') +
                 regraBotao('mes', 'Este mês') +
-                regraBotao('ano', 'Este ano') +
+                regraBotao('mesPassado', 'Mês passado') + regraBotao('ano', 'Este ano') +
               '</div>' +
               '<p class="rt-base">' + (brutoCentavos > 0
                 ? 'De <strong>' + esc(money(bruto)) + '</strong> que entraram ' +
