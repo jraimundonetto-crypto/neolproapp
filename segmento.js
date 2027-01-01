@@ -339,3 +339,43 @@
     .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-segmento'] });
   fix();
 })();
+
+/* Dono: quadradinhos Modo Dono / Beleza / Barbearia / Página do Cliente. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.mode-bar-inner{grid-template-columns:repeat(4,minmax(0,1fr)) !important}' +
+    '.mode-bar button{white-space:normal !important;font-size:11px !important;line-height:1.15;padding-left:2px;padding-right:2px}' +
+    '.owner-entry{grid-template-columns:1fr 1fr !important}';
+  document.head.appendChild(st);
+  function setPrev(seg) {
+    try { sessionStorage.setItem('neol_modo_preview', seg); } catch (e) {}
+    document.body.dataset.segmento = seg;
+  }
+  function fix() {
+    document.querySelectorAll('.owner-entry button[data-mode]').forEach(function (b) {
+      var nome = { dono: 'Modo Dono', nail: 'Modo Beleza', cliente: 'Página do Cliente', barbearia: 'Modo Barbearia' }[b.dataset.mode];
+      if (nome && b.textContent !== nome) b.textContent = nome;
+    });
+    var nail = document.querySelector('.owner-entry button[data-mode="nail"]');
+    if (nail && !document.querySelector('.owner-entry button[data-mode="barbearia"]')) {
+      var clone = nail.cloneNode(true);
+      clone.dataset.mode = 'barbearia';
+      clone.textContent = 'Modo Barbearia';
+      clone.classList.remove('active');
+      clone.addEventListener('click', function () { setPrev('barbearia'); nail.click(); setPrev('barbearia'); });
+      nail.parentNode.insertBefore(clone, nail.nextSibling);
+    }
+    var barNail = document.querySelector('#mode-bar button[data-mode="nail"]');
+    if (barNail && !document.querySelector('#mode-bar button[data-mode="barbearia"]')) {
+      var bb = document.createElement('button');
+      bb.type = 'button';
+      bb.dataset.mode = 'barbearia';
+      bb.textContent = 'Modo Barbearia';
+      bb.addEventListener('click', function () { setPrev('barbearia'); barNail.click(); setPrev('barbearia'); });
+      barNail.parentNode.insertBefore(bb, barNail.nextSibling);
+    }
+  }
+  new MutationObserver(function () { setTimeout(fix, 80); })
+    .observe(document.body, { childList: true, subtree: true });
+  fix();
+})();
