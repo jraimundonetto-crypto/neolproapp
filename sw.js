@@ -6,8 +6,8 @@
    guardada no aparelho: se o servidor/rede falhar na abertura, o
    app abre pela cópia e ela entra e vê os planos. Com internet,
    sempre busca a versão nova primeiro (nada fica preso no antigo). */
-var CACHE = 'neol-pro-shell-v2';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var CACHE = 'neol-pro-shell-v3';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './segmento.js'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
