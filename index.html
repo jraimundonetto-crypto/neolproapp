@@ -1589,7 +1589,7 @@
         background: linear-gradient(135deg, var(--accent), var(--accent-2));
         color: #fff;
       }
-      .rt-base {
+      .rt-periodo-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -8px 0 16px; } .rt-periodo-datas label { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); display: grid; gap: 6px; min-width: 0; } .rt-periodo-datas input { min-height: 44px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--input-bg); } .rt-base {
         margin: 0 0 10px; font-size: 14.5px; font-weight: 600;
         line-height: 1.55; color: var(--muted);
       }
@@ -12056,10 +12056,10 @@
         });
 
         /* ---------- Faturamento ---------- */
-        /* Período da regra dos três (hoje, mês ou ano). Fica
+        /* Período da regra dos três (hoje, mês, ano ou período inicial-final). Fica
            guardado só enquanto o aplicativo está aberto: ao
            trocar, a divisão muda na hora, sem cadastrar nada. */
-        var regraPeriodo = 'mes';
+        var regraPeriodo = 'mes'; var regraInicio = ''; var regraFim = '';
         function renderFaturamento() {
           var hoje = todayKey();
           var mesPrefix = hoje.slice(0, 7);
@@ -12092,7 +12092,7 @@
           var ano = resumo(
             function (a) { return apptDate(a).slice(0, 4) === anoPrefix; },
             function (a) { return pagamentoDate(a).slice(0, 4) === anoPrefix; });
-          /* Mês passado: na virada do ano, Este mês e Este ano zeram juntos e dezembro sumia de todos os períodos. Mesma conta, só o período anterior. */ var mesPassadoData = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 2, 1); var mesPassadoPrefix = mesPassadoData.getFullYear() + '-' + String(mesPassadoData.getMonth() + 1).padStart(2, '0'); var mesPassado = resumo(function (a) { return apptDate(a).slice(0, 7) === mesPassadoPrefix; }, function (a) { return pagamentoDate(a).slice(0, 7) === mesPassadoPrefix; }); function qtdTexto(r) {
+          /* Mês passado: na virada do ano, Este mês e Este ano zeram juntos e dezembro sumia de todos os períodos. Mesma conta, só o período anterior. */ var mesPassadoData = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 2, 1); var mesPassadoPrefix = mesPassadoData.getFullYear() + '-' + String(mesPassadoData.getMonth() + 1).padStart(2, '0'); var mesPassado = resumo(function (a) { return apptDate(a).slice(0, 7) === mesPassadoPrefix; }, function (a) { return pagamentoDate(a).slice(0, 7) === mesPassadoPrefix; }); /* Período inicial-final da regra dos três: mesma conta, datas escolhidas. */ if (!regraInicio) regraInicio = mesPrefix + '-01'; if (!regraFim) regraFim = hoje; if (regraInicio > regraFim) { var regraTroca = regraInicio; regraInicio = regraFim; regraFim = regraTroca; } var periodo = resumo(function (a) { var d = apptDate(a); return d >= regraInicio && d <= regraFim; }, function (a) { var d = pagamentoDate(a); return d >= regraInicio && d <= regraFim; }); function qtdTexto(r) {
             if (!r.atendimentos) return 'nenhum atendimento';
             return r.atendimentos +
               (r.atendimentos === 1 ? ' atendimento' : ' atendimentos') +
@@ -12123,8 +12123,8 @@
              atualiza na hora. A conta é em centavos e a última
              parte fecha a soma, para as três partes somarem
              exatamente o total, sem sobrar nem faltar centavo. */
-          var regraTotais = { hoje: dia.total, mes: mes.total, mesPassado: mesPassado.total, ano: ano.total };
-          var regraRotulos = { hoje: 'hoje', mes: 'este mês', mesPassado: 'mês passado', ano: 'este ano' };
+          var regraTotais = { hoje: dia.total, mes: mes.total, periodo: periodo.total, ano: ano.total };
+          var regraRotulos = { hoje: 'hoje', mes: 'este mês', periodo: 'no período escolhido', ano: 'este ano' };
           if (!Object.prototype.hasOwnProperty.call(regraTotais, regraPeriodo)) {
             regraPeriodo = 'mes';
           }
@@ -12167,12 +12167,12 @@
               '<h4>Regra dos <em>três</em></h4>' +
               '<p class="rt-sub">Como separar o que entrou, sem cadastrar nada.</p>' +
               '<div class="rt-period" role="group" ' +
-                'aria-label="Dividir o total de hoje, deste mês, do mês passado ou deste ano">' +
+                'aria-label="Dividir o total de hoje, deste mês, deste ano ou de um período">' +
                 regraBotao('hoje', 'Hoje') +
                 regraBotao('mes', 'Este mês') +
-                regraBotao('mesPassado', 'Mês passado') + regraBotao('ano', 'Este ano') +
+                regraBotao('ano', 'Este ano') + regraBotao('periodo', 'Período') +
               '</div>' +
-              '<p class="rt-base">' + (brutoCentavos > 0
+              (regraPeriodo === 'periodo' ? '<div class="rt-periodo-datas"><label>Inicial <input type="date" data-regra-inicio value="' + esc(regraInicio) + '"></label><label>Final <input type="date" data-regra-fim value="' + esc(regraFim) + '"></label></div>' : '') + '<p class="rt-base">' + (brutoCentavos > 0
                 ? 'De <strong>' + esc(money(bruto)) + '</strong> que entraram ' +
                   '<strong>' + regraRotulos[regraPeriodo] + '</strong>:'
                 : 'Ainda não entrou valor ' + regraRotulos[regraPeriodo] + '. ' +
@@ -12310,9 +12310,9 @@
 
           document.getElementById('money-content').innerHTML = html;
 
-          /* Trocar Hoje / Este mês / Este ano refaz a divisão
+          /* Trocar Hoje / Este mês / Este ano / Período refaz a divisão
              na hora, com o total daquele período. */
-          document.querySelectorAll('#money-content [data-regra-periodo]')
+          var regraIniEl = document.querySelector('#money-content [data-regra-inicio]'); if (regraIniEl) regraIniEl.addEventListener('change', function () { regraInicio = regraIniEl.value; renderFaturamento(); }); var regraFimEl = document.querySelector('#money-content [data-regra-fim]'); if (regraFimEl) regraFimEl.addEventListener('change', function () { regraFim = regraFimEl.value; renderFaturamento(); }); document.querySelectorAll('#money-content [data-regra-periodo]')
             .forEach(function (btn) {
               btn.addEventListener('click', function () {
                 var periodo = btn.getAttribute('data-regra-periodo');
